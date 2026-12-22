@@ -1816,6 +1816,10 @@ impl RecipeSessionArtifactTransferFixture {
     /// session flow. It performs the same deterministic contract/proposal/
     /// acceptance/lock sequence as the manual API, but it does not open sockets,
     /// move bytes, invoke a runtime, encrypt data, or assume NodePlan authority.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "published like this; another signature breaks its callers"
+    )]
     pub fn locked_contract(
         proposal_id: impl Into<String>,
         acceptance_id: impl Into<String>,

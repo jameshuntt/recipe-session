@@ -15,9 +15,6 @@ env:
   CARGO_TERM_COLOR: always
   # the crates this repo publishes, in the order they depend on each other
   CRATES: recipe-session
-  # path dev-dependencies CI unpacks from their crates.io release next to it: recipes' repo is private,
-  # and recipe_writer comes the same way so that both build on the one recipe crate from crates.io
-  PUBLISHED_SIBLINGS: recipe_writer recipes
 
 jobs:
   test:
@@ -29,14 +26,6 @@ jobs:
         rust: [stable, "1.85"]
     steps:
       - uses: actions/checkout@v6
-      - name: The sibling crates CI takes as published on crates.io (../<name>)
-        run: |
-          for s in $PUBLISHED_SIBLINGS; do
-            v=$(curl -sf -A "github.com/${GITHUB_REPOSITORY} CI" "https://crates.io/api/v1/crates/$s" | jq -r .crate.max_version)
-            mkdir -p "../$s"
-            curl -sfL -A "github.com/${GITHUB_REPOSITORY} CI" "https://crates.io/api/v1/crates/$s/$v/download" | tar xz --strip-components=1 -C "../$s"
-            echo "$s: $v from crates.io"
-          done
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ matrix.rust }}
@@ -47,24 +36,24 @@ jobs:
         run: CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo +stable generate-lockfile
       - name: Test
         run: cargo test --workspace --all-features
+      - name: Test the package, unpacked, as somebody who downloads it has it
+        run: |
+          cargo package --no-verify
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          tar xzf "target/package/recipe-session-$version.crate" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/recipe-session-$version" && cargo test
 
   clippy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: The sibling crates CI takes as published on crates.io (../<name>)
-        run: |
-          for s in $PUBLISHED_SIBLINGS; do
-            v=$(curl -sf -A "github.com/${GITHUB_REPOSITORY} CI" "https://crates.io/api/v1/crates/$s" | jq -r .crate.max_version)
-            mkdir -p "../$s"
-            curl -sfL -A "github.com/${GITHUB_REPOSITORY} CI" "https://crates.io/api/v1/crates/$s/$v/download" | tar xz --strip-components=1 -C "../$s"
-            echo "$s: $v from crates.io"
-          done
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy
+          components: clippy, rustfmt
+      - name: Format
+        run: cargo fmt -- --check
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --all-features
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
 
   publish:
     needs: [test, clippy]
@@ -76,14 +65,6 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v6
-      - name: The sibling crates CI takes as published on crates.io (../<name>)
-        run: |
-          for s in $PUBLISHED_SIBLINGS; do
-            v=$(curl -sf -A "github.com/${GITHUB_REPOSITORY} CI" "https://crates.io/api/v1/crates/$s" | jq -r .crate.max_version)
-            mkdir -p "../$s"
-            curl -sfL -A "github.com/${GITHUB_REPOSITORY} CI" "https://crates.io/api/v1/crates/$s/$v/download" | tar xz --strip-components=1 -C "../$s"
-            echo "$s: $v from crates.io"
-          done
       - uses: dtolnay/rust-toolchain@stable
       - name: Which crates are not on crates.io at this version?
         id: check

@@ -1,7 +1,7 @@
 [package]
 name = "recipe-session"
 readme = "README.md"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.85"
 
@@ -18,9 +18,11 @@ path = "src/lib.rs"
 [dependencies]
 sha2 = "0.10"
 
+# With versions, from crates.io: cargo takes a dev-dependency that has only a path out of the package,
+# and the tests of the package do not build without it.
 [dev-dependencies]
-recipe_writer = { path = "../recipe_writer" }
-recipes = { path = "../recipes" }
+recipe_writer = "0.2.2"
+recipes = "0.2.1"
 
 
 # [package]
