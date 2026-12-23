@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 (unreleased)
+## 0.1.2 (2026-12-23)
 
 the library does the same as in 0.1.1. nothing changes for a crate that uses it.
 
